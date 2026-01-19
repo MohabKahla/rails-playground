@@ -1,0 +1,12 @@
+.git
+.gitignore
+README.md
+.claude
+tmp
+log
+*.log
+*.tmp
+.DS_Store
+node_modules
+coverage
+.env*.local

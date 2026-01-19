@@ -1,0 +1,26 @@
+<%
+  featured ||= false
+  color_classes = {
+    'emerald' => 'bg-emerald-500 hover:bg-emerald-600',
+    'yellow' => 'bg-yellow-500 hover:bg-yellow-600',
+    'orange' => 'bg-orange-500 hover:bg-orange-600',
+    'purple' => 'bg-purple-500 hover:bg-purple-600',
+    'indigo' => 'bg-indigo-500 hover:bg-indigo-600',
+    'pink' => 'bg-pink-500 hover:bg-pink-600',
+    'red' => 'bg-red-500 hover:bg-red-600',
+    'teal' => 'bg-teal-500 hover:bg-teal-600',
+    'gray' => 'bg-gray-500 hover:bg-gray-600'
+  }
+  button_class = color_classes[color] || 'bg-blue-500 hover:bg-blue-600'
+%>
+
+<div class="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition-shadow <%= 'ring-2 ring-pink-400 ring-offset-2' if featured %>">
+  <% if featured %>
+    <div class="inline-block bg-pink-100 text-pink-800 text-xs font-semibold px-2 py-1 rounded mb-2">
+      KEY DEMO
+    </div>
+  <% end %>
+  <h3 class="text-xl font-bold text-gray-900 mb-2"><%= title %></h3>
+  <p class="text-gray-600 mb-4 text-sm"><%= description %></p>
+  <%= button_to "Run Scenario", path, method: :post, class: "w-full #{button_class} text-white font-semibold py-3 px-6 rounded-lg transition-colors" %>
+</div>

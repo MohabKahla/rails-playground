@@ -1,0 +1,40 @@
+<div class="px-4 py-8">
+  <div class="flex justify-between items-center mb-8">
+    <h1 class="text-4xl font-bold text-gray-900">Chat Agent Sessions</h1>
+    <%= link_to "New Chat Session", new_chat_path, class: "bg-blue-500 text-white px-6 py-3 rounded-lg hover:bg-blue-600 transition-colors" %>
+  </div>
+
+  <% if @sessions.any? %>
+    <div class="space-y-4">
+      <% @sessions.each do |session| %>
+        <div class="bg-white shadow rounded-lg p-6 hover:shadow-lg transition-shadow">
+          <div class="flex justify-between items-start">
+            <div class="flex-grow">
+              <h3 class="text-xl font-semibold text-gray-900 mb-2">
+                Session <%= session.id %>
+              </h3>
+              <p class="text-gray-600 mb-3">
+                <strong>System:</strong> <%= session.system_message.truncate(100) %>
+              </p>
+              <div class="flex gap-4 text-sm text-gray-500">
+                <span><%= session.chat_messages.count %> messages</span>
+                <span class="<%= session.summary.present? ? 'text-blue-600' : '' %>">
+                  <%= session.summary.present? ? "Has summary" : "No summary" %>
+                </span>
+                <span><%= time_ago_in_words(session.created_at) %> ago</span>
+              </div>
+            </div>
+            <div>
+              <%= link_to "Open", chat_path(session), class: "bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600" %>
+            </div>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  <% else %>
+    <div class="bg-blue-50 border border-blue-200 rounded-lg p-8 text-center">
+      <p class="text-blue-800 text-lg mb-4">No chat sessions yet.</p>
+      <%= link_to "Create your first chat session", new_chat_path, class: "bg-blue-500 text-white px-6 py-3 rounded-lg hover:bg-blue-600 transition-colors inline-block" %>
+    </div>
+  <% end %>
+</div>

@@ -1,0 +1,61 @@
+<div class="px-4 py-6" data-controller="chat">
+  <div class="mb-6">
+    <div class="flex justify-between items-center">
+      <h1 class="text-3xl font-bold text-gray-900">Chat Session <%= @session.id %></h1>
+      <%= link_to "← Back to Sessions", chats_path, class: "text-blue-600 hover:text-blue-800" %>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <!-- Left Column: Chat Interface -->
+    <div class="bg-white shadow-lg rounded-lg p-6">
+      <h2 class="text-xl font-semibold text-gray-900 mb-4">Conversation</h2>
+
+      <!-- System Message Display -->
+      <div class="mb-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+        <p class="text-sm font-semibold text-blue-900 mb-1">System Message:</p>
+        <p class="text-sm text-blue-800"><%= @session.system_message %></p>
+      </div>
+
+      <!-- Summary Display (if present) -->
+      <% if @session.summary.present? %>
+        <div class="mb-4 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+          <p class="text-sm font-semibold text-yellow-900 mb-1">Conversation Summary:</p>
+          <p class="text-sm text-yellow-800 whitespace-pre-wrap"><%= @session.summary %></p>
+        </div>
+      <% end %>
+
+      <!-- Messages Container -->
+      <div id="messages" class="space-y-3 mb-4 max-h-96 overflow-y-auto p-4 bg-gray-50 rounded-lg" data-chat-target="messages">
+        <% @messages.each do |message| %>
+          <%= render partial: "chats/message", locals: { message: message } %>
+        <% end %>
+      </div>
+
+      <!-- Error Display -->
+      <div id="error"></div>
+
+      <!-- Message Form -->
+      <div id="message_form">
+        <%= render partial: "chats/message_form", locals: { session: @session } %>
+      </div>
+
+      <!-- Context Info -->
+      <div class="mt-4 text-xs text-gray-500">
+        <p>Total messages: <%= @messages.count %> | Estimated tokens: <%= @context[:token_estimate] %></p>
+      </div>
+    </div>
+
+    <!-- Right Column: Live Logs -->
+    <div class="bg-white shadow-lg rounded-lg p-6">
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="text-xl font-semibold text-gray-900">Live Logs</h2>
+        <%= button_to "Clear Logs", clear_logs_chat_path(@session), method: :delete, class: "text-sm bg-red-500 text-white px-3 py-1 rounded hover:bg-red-600", form: { data: { turbo_frame: "_top" } } %>
+      </div>
+
+      <div id="logs" class="max-h-[600px] overflow-y-auto bg-gray-900 text-gray-100 p-4 rounded-lg font-mono text-xs" data-chat-target="logs">
+        <%= render partial: "chats/logs", locals: { logs: @logs } %>
+      </div>
+    </div>
+  </div>
+</div>

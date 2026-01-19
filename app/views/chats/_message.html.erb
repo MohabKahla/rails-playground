@@ -1,0 +1,14 @@
+<div class="<%= message.role == 'user' ? 'text-right' : 'text-left' %>" id="message_<%= message.id %>">
+  <div class="inline-block max-w-[80%] p-3 rounded-lg <%= message.role == 'user' ? 'bg-blue-500 text-white' : 'bg-gray-200 text-gray-900' %>">
+    <p class="text-xs font-semibold mb-1 opacity-75">
+      <%= message.role.capitalize %>
+    </p>
+    <p class="text-sm whitespace-pre-wrap"><%= message.content %></p>
+    <p class="text-xs mt-1 opacity-75">
+      <%= time_ago_in_words(message.created_at) %> ago
+      <% if message.token_estimate %>
+        | ~<%= message.token_estimate %> tokens
+      <% end %>
+    </p>
+  </div>
+</div>

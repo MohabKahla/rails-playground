@@ -1,0 +1,23 @@
+<% if logs.any? %>
+  <% logs.each do |log| %>
+    <div class="mb-2 pb-2 border-b border-gray-700">
+      <div class="flex items-start gap-2">
+        <span class="<%= log_type_color(log.log_type) %> px-2 py-1 rounded text-xs font-semibold flex-shrink-0">
+          <%= log.log_type.upcase %>
+        </span>
+        <div class="flex-grow">
+          <p class="text-xs text-gray-300"><%= log.message %></p>
+          <% if log.metadata.present? && log.metadata.any? %>
+            <details class="mt-1">
+              <summary class="text-xs text-gray-500 cursor-pointer hover:text-gray-400">metadata</summary>
+              <pre class="text-xs text-gray-400 mt-1 whitespace-pre-wrap"><%= JSON.pretty_generate(log.metadata) %></pre>
+            </details>
+          <% end %>
+          <p class="text-xs text-gray-600 mt-1"><%= log.created_at.strftime("%H:%M:%S.%L") %></p>
+        </div>
+      </div>
+    </div>
+  <% end %>
+<% else %>
+  <p class="text-gray-500 text-sm">No logs yet. Logs will appear here as the agent processes messages.</p>
+<% end %>

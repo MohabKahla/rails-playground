@@ -1,0 +1,126 @@
+<div class="px-4 py-8">
+  <div class="text-center mb-12">
+    <h1 class="text-4xl font-bold text-gray-900 mb-4">
+      ActiveRecord Callback Explorer
+    </h1>
+    <p class="text-lg text-gray-600 max-w-3xl mx-auto">
+      Explore how ActiveRecord callbacks execute in different scenarios.
+      Click any scenario below to see a visual timeline of callback execution.
+    </p>
+  </div>
+
+  <!-- Basic Lifecycle Section -->
+  <div class="mb-10">
+    <h2 class="text-2xl font-bold text-gray-900 mb-4 flex items-center">
+      <span class="bg-blue-500 text-white rounded-full w-8 h-8 flex items-center justify-center mr-3 text-sm">1</span>
+      Basic Lifecycle
+    </h2>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <%= render partial: 'scenario_card', locals: {
+        title: 'Basic Create',
+        description: 'Create a single order and observe the full callback chain from validation to commit.',
+        path: basic_create_demos_path,
+        color: 'emerald'
+      } %>
+
+      <%= render partial: 'scenario_card', locals: {
+        title: 'Basic Update',
+        description: 'Create then update an order to see the difference between create and update callbacks.',
+        path: basic_update_demos_path,
+        color: 'yellow'
+      } %>
+
+      <%= render partial: 'scenario_card', locals: {
+        title: 'Basic Destroy',
+        description: 'Create and destroy an order to observe the destroy callback chain.',
+        path: basic_destroy_demos_path,
+        color: 'orange'
+      } %>
+    </div>
+  </div>
+
+  <!-- After-Commit Variants Section -->
+  <div class="mb-10">
+    <h2 class="text-2xl font-bold text-gray-900 mb-4 flex items-center">
+      <span class="bg-purple-500 text-white rounded-full w-8 h-8 flex items-center justify-center mr-3 text-sm">2</span>
+      After-Commit Callbacks
+    </h2>
+    <div class="grid grid-cols-1 md:grid-cols-1 gap-4">
+      <%= render partial: 'scenario_card', locals: {
+        title: 'After Commit Variants',
+        description: 'Compare after_commit, after_create_commit, after_update_commit, and after_save_commit.',
+        path: after_commit_variants_demos_path,
+        color: 'purple'
+      } %>
+    </div>
+  </div>
+
+  <!-- Transaction Behavior Section -->
+  <div class="mb-10">
+    <h2 class="text-2xl font-bold text-gray-900 mb-4 flex items-center">
+      <span class="bg-indigo-500 text-white rounded-full w-8 h-8 flex items-center justify-center mr-3 text-sm">3</span>
+      Transaction Behavior
+    </h2>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <%= render partial: 'scenario_card', locals: {
+        title: 'Transaction with Create',
+        description: 'Create an order inside an explicit transaction - note when after_commit fires.',
+        path: transaction_create_demos_path,
+        color: 'indigo'
+      } %>
+
+      <%= render partial: 'scenario_card', locals: {
+        title: 'Create + Update in Transaction 🔥',
+        description: 'THE KEY DEMO! Create then update in the same transaction. Both after_create_commit AND after_update_commit fire AFTER transaction completes!',
+        path: transaction_create_and_update_demos_path,
+        color: 'pink',
+        featured: true
+      } %>
+    </div>
+  </div>
+
+  <!-- Edge Cases Section -->
+  <div class="mb-10">
+    <h2 class="text-2xl font-bold text-gray-900 mb-4 flex items-center">
+      <span class="bg-red-500 text-white rounded-full w-8 h-8 flex items-center justify-center mr-3 text-sm">4</span>
+      Edge Cases
+    </h2>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <%= render partial: 'scenario_card', locals: {
+        title: 'Transaction Rollback',
+        description: 'Trigger a rollback to see after_rollback fire while after_commit does NOT.',
+        path: rollback_scenario_demos_path,
+        color: 'red'
+      } %>
+
+      <%= render partial: 'scenario_card', locals: {
+        title: 'Nested Transactions',
+        description: 'Multiple operations with nested transactions (savepoints). after_commit only fires after outermost transaction!',
+        path: nested_transaction_demos_path,
+        color: 'teal'
+      } %>
+
+      <%= render partial: 'scenario_card', locals: {
+        title: 'Validation Failure',
+        description: 'See which callbacks fire when validation fails (spoiler: not many!).',
+        path: validation_failure_demos_path,
+        color: 'gray'
+      } %>
+    </div>
+  </div>
+
+  <!-- Info Box -->
+  <div class="mt-12 bg-blue-50 border border-blue-200 rounded-lg p-6">
+    <h3 class="text-lg font-semibold text-blue-900 mb-2">About This Demo</h3>
+    <p class="text-blue-800 mb-4">
+      This demo tracks and visualizes ActiveRecord callback execution in real-time.
+      Each scenario demonstrates different callback behaviors and edge cases.
+    </p>
+    <ul class="list-disc list-inside text-blue-800 space-y-1">
+      <li><strong>Color Coding:</strong> Different callback types are color-coded for easy identification</li>
+      <li><strong>Transaction Depth:</strong> Indentation shows transaction nesting level</li>
+      <li><strong>Timing:</strong> Precise timestamps show execution order</li>
+      <li><strong>Object State:</strong> View the object's state at each callback</li>
+    </ul>
+  </div>
+</div>

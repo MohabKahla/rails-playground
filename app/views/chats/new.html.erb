@@ -1,0 +1,53 @@
+<div class="px-4 py-8 max-w-3xl mx-auto">
+  <h1 class="text-4xl font-bold text-gray-900 mb-8">Create New Chat Session</h1>
+
+  <%= form_with model: @session, url: chats_path, class: "space-y-6" do |f| %>
+    <% if @session&.errors&.any? %>
+      <div class="bg-red-50 border border-red-200 rounded-lg p-4">
+        <h3 class="text-red-800 font-semibold mb-2">Errors:</h3>
+        <ul class="list-disc list-inside text-red-700">
+          <% @session.errors.full_messages.each do |message| %>
+            <li><%= message %></li>
+          <% end %>
+        </ul>
+      </div>
+    <% end %>
+
+    <div>
+      <%= f.label :system_message, "System Message", class: "block text-gray-700 font-semibold mb-2" %>
+      <%= f.text_area :system_message,
+          rows: 6,
+          placeholder: "You are a helpful assistant...",
+          class: "w-full p-3 border border-gray-300 rounded-lg",
+          required: true %>
+      <p class="text-sm text-gray-500 mt-1">
+        The system message sets the agent's behavior and context.
+      </p>
+    </div>
+
+    <div>
+      <%= f.label :model, "Model (optional)", class: "block text-gray-700 font-semibold mb-2" %>
+      <%= f.text_field :model,
+          placeholder: "e.g., gpt-4o-mini (leave blank for default)",
+          class: "w-full p-3 border border-gray-300 rounded-lg" %>
+      <p class="text-sm text-gray-500 mt-1">
+        Leave blank to use the default model configured in your environment.
+      </p>
+    </div>
+
+    <div class="flex gap-4">
+      <%= f.submit "Create Session", class: "bg-blue-500 text-white px-6 py-3 rounded-lg hover:bg-blue-600 transition-colors cursor-pointer" %>
+      <%= link_to "Cancel", chats_path, class: "bg-gray-300 text-gray-700 px-6 py-3 rounded-lg hover:bg-gray-400 transition-colors" %>
+    </div>
+  <% end %>
+
+  <div class="mt-12 bg-blue-50 border border-blue-200 rounded-lg p-6">
+    <h3 class="text-lg font-semibold text-blue-900 mb-3">About Chat Agent</h3>
+    <ul class="list-disc list-inside text-blue-800 space-y-2">
+      <li>Multi-turn conversations with automatic context management</li>
+      <li>History compaction when conversations get too long</li>
+      <li>Live logging to monitor agent operations</li>
+      <li>Configurable token limits and behavior</li>
+    </ul>
+  </div>
+</div>

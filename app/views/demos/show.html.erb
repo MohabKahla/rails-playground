@@ -1,0 +1,164 @@
+<div class="px-4 py-8">
+  <!-- Header -->
+  <div class="mb-8">
+    <%= link_to "← Back to Scenarios", root_path, class: "text-blue-600 hover:text-blue-800 mb-4 inline-block" %>
+    <h1 class="text-3xl font-bold text-gray-900 mb-2"><%= @scenario_title %></h1>
+    <p class="text-gray-600"><%= @scenario_description %></p>
+  </div>
+
+  <!-- Summary Stats -->
+  <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+    <div class="bg-white rounded-lg shadow p-4">
+      <div class="text-gray-500 text-sm mb-1">Total Callbacks</div>
+      <div class="text-2xl font-bold text-gray-900"><%= @callback_logs.count %></div>
+    </div>
+    <div class="bg-white rounded-lg shadow p-4">
+      <div class="text-gray-500 text-sm mb-1">Max Transaction Depth</div>
+      <div class="text-2xl font-bold text-gray-900"><%= @callback_logs.maximum(:transaction_depth) || 0 %></div>
+    </div>
+    <div class="bg-white rounded-lg shadow p-4">
+      <div class="text-gray-500 text-sm mb-1">Commit Callbacks</div>
+      <div class="text-2xl font-bold text-purple-600"><%= @callback_logs.where("callback_name LIKE ?", "%commit%").count %></div>
+    </div>
+    <div class="bg-white rounded-lg shadow p-4">
+      <div class="text-gray-500 text-sm mb-1">Rollback Callbacks</div>
+      <div class="text-2xl font-bold text-red-600"><%= @callback_logs.where("callback_name LIKE ?", "%rollback%").count %></div>
+    </div>
+  </div>
+
+  <!-- Callback Timeline -->
+  <div class="bg-white rounded-lg shadow-lg p-6">
+    <h2 class="text-2xl font-bold text-gray-900 mb-6">Callback Execution Timeline</h2>
+
+    <% if @callback_logs.empty? %>
+      <div class="text-center py-12">
+        <p class="text-gray-500 text-lg">No callbacks were logged for this scenario.</p>
+      </div>
+    <% else %>
+      <div class="space-y-3">
+        <% @callback_logs.each_with_index do |log, index| %>
+          <div class="flex items-start" style="margin-left: <%= log.transaction_depth * 30 %>px;">
+            <!-- Sequence Number -->
+            <div class="flex-shrink-0 w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center mr-4">
+              <span class="text-sm font-semibold text-gray-600"><%= log.sequence_number %></span>
+            </div>
+
+            <!-- Callback Card -->
+            <div class="flex-grow border-2 rounded-lg p-4 <%= log.callback_color_class %>">
+              <div class="flex items-center justify-between mb-2">
+                <h3 class="font-bold text-lg"><%= log.callback_name %></h3>
+                <span class="text-xs font-mono bg-white bg-opacity-50 px-2 py-1 rounded">
+                  <%= log.logged_at.strftime("%H:%M:%S.%3N") %>
+                </span>
+              </div>
+
+              <div class="grid grid-cols-2 md:grid-cols-3 gap-3 text-sm mt-3">
+                <div>
+                  <span class="font-semibold">Transaction Depth:</span>
+                  <span class="ml-1"><%= log.transaction_depth %></span>
+                </div>
+                <% if log.object_state.present? %>
+                  <div>
+                    <span class="font-semibold">Record ID:</span>
+                    <span class="ml-1"><%= log.object_state['id'] || 'nil' %></span>
+                  </div>
+                  <div>
+                    <span class="font-semibold">New Record:</span>
+                    <span class="ml-1"><%= log.object_state['new_record'] ? 'Yes' : 'No' %></span>
+                  </div>
+                  <div>
+                    <span class="font-semibold">Status:</span>
+                    <span class="ml-1"><%= log.object_state['status'] || 'N/A' %></span>
+                  </div>
+                  <div>
+                    <span class="font-semibold">Amount:</span>
+                    <span class="ml-1">$<%= log.object_state['total_amount'] || '0.00' %></span>
+                  </div>
+                  <div>
+                    <span class="font-semibold">Persisted:</span>
+                    <span class="ml-1"><%= log.object_state['persisted'] ? 'Yes' : 'No' %></span>
+                  </div>
+                <% end %>
+              </div>
+
+              <!-- Connection line to next callback -->
+              <% if index < @callback_logs.count - 1 %>
+                <% next_log = @callback_logs[index + 1] %>
+                <% if next_log.transaction_depth > log.transaction_depth %>
+                  <div class="mt-2 text-xs text-gray-600 font-semibold">
+                    ↓ Entering Transaction Level <%= next_log.transaction_depth %>
+                  </div>
+                <% elsif next_log.transaction_depth < log.transaction_depth %>
+                  <div class="mt-2 text-xs text-gray-600 font-semibold">
+                    ↑ Exiting Transaction Level <%= log.transaction_depth %>
+                  </div>
+                <% end %>
+              <% end %>
+            </div>
+          </div>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+
+  <!-- Key Findings Box -->
+  <div class="mt-8 bg-yellow-50 border-2 border-yellow-300 rounded-lg p-6">
+    <h3 class="text-lg font-bold text-yellow-900 mb-3">Key Observations</h3>
+    <div class="text-yellow-800 space-y-2">
+      <% if @callback_logs.where("callback_name LIKE ?", "%commit%").any? %>
+        <p>✅ <strong>After-commit callbacks</strong> executed after transaction depth returned to 0</p>
+      <% end %>
+      <% if @callback_logs.where("callback_name LIKE ?", "%rollback%").any? %>
+        <p>⚠️ <strong>Rollback detected</strong> - after_commit callbacks did NOT fire</p>
+      <% end %>
+      <% if @callback_logs.maximum(:transaction_depth).to_i > 1 %>
+        <p>🔄 <strong>Nested transactions</strong> detected - callbacks deferred until outermost transaction</p>
+      <% end %>
+      <% if @callback_logs.where("callback_name LIKE ?", "%validation%").any? && @callback_logs.where("callback_name LIKE ?", "%save%").empty? %>
+        <p>❌ <strong>Validation failed</strong> - save/create callbacks did not execute</p>
+      <% end %>
+      <% if @callback_logs.where("callback_name LIKE ?", "%create_commit%").any? && @callback_logs.where("callback_name LIKE ?", "%update_commit%").any? %>
+        <p>🔥 <strong>Both create AND update commit callbacks</strong> fired in the same transaction!</p>
+      <% end %>
+    </div>
+  </div>
+
+  <!-- Legend -->
+  <div class="mt-8 bg-gray-50 rounded-lg p-6">
+    <h3 class="text-lg font-bold text-gray-900 mb-4">Color Legend</h3>
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <div class="flex items-center">
+        <div class="w-4 h-4 bg-blue-100 border-2 border-blue-300 rounded mr-2"></div>
+        <span class="text-sm">Validation</span>
+      </div>
+      <div class="flex items-center">
+        <div class="w-4 h-4 bg-green-100 border-2 border-green-300 rounded mr-2"></div>
+        <span class="text-sm">Save</span>
+      </div>
+      <div class="flex items-center">
+        <div class="w-4 h-4 bg-emerald-100 border-2 border-emerald-300 rounded mr-2"></div>
+        <span class="text-sm">Create</span>
+      </div>
+      <div class="flex items-center">
+        <div class="w-4 h-4 bg-yellow-100 border-2 border-yellow-300 rounded mr-2"></div>
+        <span class="text-sm">Update</span>
+      </div>
+      <div class="flex items-center">
+        <div class="w-4 h-4 bg-orange-100 border-2 border-orange-300 rounded mr-2"></div>
+        <span class="text-sm">Destroy</span>
+      </div>
+      <div class="flex items-center">
+        <div class="w-4 h-4 bg-purple-100 border-2 border-purple-300 rounded mr-2"></div>
+        <span class="text-sm">Commit</span>
+      </div>
+      <div class="flex items-center">
+        <div class="w-4 h-4 bg-red-100 border-2 border-red-300 rounded mr-2"></div>
+        <span class="text-sm">Rollback</span>
+      </div>
+      <div class="flex items-center">
+        <div class="w-4 h-4 bg-gray-100 border-2 border-gray-300 rounded mr-2"></div>
+        <span class="text-sm">Other</span>
+      </div>
+    </div>
+  </div>
+</div>

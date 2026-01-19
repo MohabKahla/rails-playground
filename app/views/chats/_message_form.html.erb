@@ -1,0 +1,11 @@
+<%= form_with url: send_message_chat_path(session), method: :post, data: { turbo: true, action: "turbo:submit-end->chat#clearInput" } do |f| %>
+  <div class="flex gap-2">
+    <%= text_area_tag "message[content]", nil,
+        rows: 3,
+        placeholder: "Type your message here...",
+        class: "flex-grow p-3 border border-gray-300 rounded-lg",
+        required: true,
+        data: { chat_target: "input" } %>
+    <%= f.submit "Send", class: "bg-blue-500 text-white px-6 py-2 rounded-lg hover:bg-blue-600 transition-colors cursor-pointer self-end" %>
+  </div>
+<% end %>
