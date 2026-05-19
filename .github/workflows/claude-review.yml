@@ -1,0 +1,148 @@
+name: Claude Code Review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  claude-review:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install Claude Code
+        run: npm install -g @anthropic-ai/claude-code
+
+      - name: Run /review
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          claude -p '/review -- output as JSON array [{"file": "path/to/file", "line": 10, "body": "issue description"}]. Only output the JSON array, nothing else. If no issues, output [].' \
+            --output-format json \
+            --dangerously-skip-permissions \
+            > /tmp/review_output.json
+
+      - name: Run /security-review
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          claude -p '/security-review -- output as JSON array [{"file": "path/to/file", "line": 10, "body": "[SECURITY] (severity) issue description"}]. Only output the JSON array, nothing else. If no issues, output [].' \
+            --output-format json \
+            --dangerously-skip-permissions \
+            > /tmp/security_output.json
+
+      - name: Post Inline Review Comments on PR
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const fs = require('fs');
+
+            function parseComments(filePath) {
+              try {
+                const raw = fs.readFileSync(filePath, 'utf8').trim();
+                const json = JSON.parse(raw);
+                const result = json.result || '';
+                const jsonMatch = result.match(/\[[\s\S]*\]/);
+                if (!jsonMatch) return [];
+                return JSON.parse(jsonMatch[0]);
+              } catch (e) {
+                console.error(`Failed to parse ${filePath}:`, e.message);
+                return [];
+              }
+            }
+
+            const reviewComments = parseComments('/tmp/review_output.json');
+            const securityComments = parseComments('/tmp/security_output.json');
+            const allComments = [...reviewComments, ...securityComments];
+
+            if (allComments.length === 0) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.payload.pull_request.number,
+                body: '✅ **Claude Code Review**: No issues found. Looks good!'
+              });
+              return;
+            }
+
+            // Get PR files to build diff position map
+            const { data: files } = await github.rest.pulls.listFiles({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: context.payload.pull_request.number
+            });
+
+            function getDiffPositionMap(patch) {
+              if (!patch) return {};
+              const lines = patch.split('\n');
+              const map = {};
+              let diffLine = 0;
+              let currentLine = 0;
+
+              for (const line of lines) {
+                const hunkMatch = line.match(/^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/);
+                if (hunkMatch) {
+                  currentLine = parseInt(hunkMatch[1]) - 1;
+                  diffLine++;
+                  continue;
+                }
+                diffLine++;
+                if (line.startsWith('-')) continue;
+                currentLine++;
+                if (line.startsWith('+') || !line.startsWith('-')) {
+                  map[currentLine] = diffLine;
+                }
+              }
+              return map;
+            }
+
+            const filePositionMaps = {};
+            for (const file of files) {
+              filePositionMaps[file.filename] = getDiffPositionMap(file.patch);
+            }
+
+            const inlineComments = [];
+            const unmappedComments = [];
+
+            for (const comment of allComments) {
+              const positionMap = filePositionMaps[comment.file];
+              const position = positionMap?.[comment.line];
+
+              if (position) {
+                inlineComments.push({
+                  path: comment.file,
+                  position: position,
+                  body: comment.body
+                });
+              } else {
+                unmappedComments.push(`**${comment.file}:${comment.line}** — ${comment.body}`);
+              }
+            }
+
+            const body = unmappedComments.length > 0
+              ? `## Claude Code Review\n\n${unmappedComments.join('\n\n')}`
+              : '## Claude Code Review';
+
+            await github.rest.pulls.createReview({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: context.payload.pull_request.number,
+              body: body,
+              event: 'COMMENT',
+              comments: inlineComments
+            });
+
+            console.log(`Posted ${inlineComments.length} inline comments and ${unmappedComments.length} general comments.`);
